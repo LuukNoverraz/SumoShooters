@@ -38,6 +38,15 @@ public static class Match
         PlayerPrefs.Save();
     }
 
+    #if UNITY_ANDROID
+    // Phones run at 30 frames per second unless you ask for more
+    [RuntimeInitializeOnLoadMethod]
+    static void SetFrameRate()
+    {
+        Application.targetFrameRate = 60;
+    }
+    #endif
+
     #if UNITY_STANDALONE
     // A tall window, like a phone
     [RuntimeInitializeOnLoadMethod]

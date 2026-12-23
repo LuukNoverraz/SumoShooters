@@ -23,7 +23,12 @@ public class MenuController : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape)) MainMenu();
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            // The back button of a phone closes the game from the main menu
+            if (Application.platform == RuntimePlatform.Android && mainMenu.activeSelf) Application.Quit();
+            else MainMenu();
+        }
     }
 
     void Open(GameObject menu)

@@ -39,7 +39,12 @@ public class GameController : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape)) ChangePlayState();
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            // The back button of a phone pauses first, and then goes to the menu
+            if (Application.platform == RuntimePlatform.Android && (pausing || finished)) ExitButton();
+            else ChangePlayState();
+        }
         if (Input.GetKeyDown(KeyCode.R)) Restart();
     }
 
