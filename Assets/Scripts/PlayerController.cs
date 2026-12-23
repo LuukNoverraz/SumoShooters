@@ -1,87 +1,45 @@
-﻿using System.Collections;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
-    public GameObject player1;
-    public GameObject player2;
+    private const float normalForce = 0.75f;
+    private const float normalMass = 0.05f;
+    private const float normalSize = 0.75f;
+
+    public int number = 1;
+    public PlayerController opponent;
     public Rigidbody rb;
-    public float force;
     public float startZ;
-    private Vector2 startSwipe;
-    private Vector2 endSwipe;
-    private float shootStyle;
-    private GameController gameController;
-    private PlayerController playerController1;
-    private PlayerController playerController2;
     public Renderer playerRenderer;
-    [SerializeField] private float multiplier;
-    private bool touchingPowerUp = false;
-    private float waitTime;
-    private int randomPowerUp;
+    [SerializeField] private float multiplier = 2.5f;
+
     public GameObject slownessParticle;
     public MeshFilter meshFilter;
     public Collider boxCollider;
-    private Color newPlayer1Color;
-    private Color newPlayer2Color;
+    private GameController gameController;
+
+    // Every power-up effect has its own end time, so they never cancel each other
+    private float bigUntil;
+    private float slowUntil;
+    private float cubeUntil;
+    private float powerUpUntil;
+    private float force = normalForce;
+
+    public float Force { get { return force; } }
+    public bool Slow { get { return Time.time < slowUntil; } }
 
     void Start()
     {
-        // Get other scripts
         gameController = GameObject.FindGameObjectWithTag("GameController").GetComponent<GameController>();
-        playerController1 = player1.GetComponent<PlayerController>();
-        playerController2 = player2.GetComponent<PlayerController>();
+        Color color = Match.GetColor(number);
+        playerRenderer.material.color = color;
+        gameController.SetStockColor(number, color);
+        UpdatePowerUps();
+    }
 
-        // Get players chosen color from player preferences
-        if (PlayerPrefs.HasKey("ChosenColorR") && gameObject.layer == 30)
-        {
-            newPlayer1Color = new Color(PlayerPrefs.GetFloat("ChosenColorR", 0.0f), PlayerPrefs.GetFloat("ChosenColorG", 0.0f), PlayerPrefs.GetFloat("ChosenColorB", 0.0f));
-            playerRenderer.material.color = newPlayer1Color;
-        }
-        // Set player color to default if no preference has been set previously
-        else 
-        {
-            newPlayer1Color = new Color(0.9803922f, 0.08627451f, 0.08627451f, 1.0f);
-            playerRenderer.material.color = newPlayer1Color;
-        }
-        if (PlayerPrefs.HasKey("ChosenColorR2") && gameObject.layer == 31)
-        {
-            newPlayer2Color = new Color(PlayerPrefs.GetFloat("ChosenColorR2", 0.0f), PlayerPrefs.GetFloat("ChosenColorG2", 0.0f), PlayerPrefs.GetFloat("ChosenColorB2", 0.0f));
-            playerRenderer.material.color = newPlayer2Color;
-        }
-        else
-        {
-            newPlayer2Color = new Color(0.0f, 0.172549f, 0.4901961f, 1.0f);
-            playerRenderer.material.color = newPlayer1Color;
-        }
-
-        // Get shoot style from preferences, set to push if none are found
-        if (PlayerPrefs.HasKey("ShootStyle"))
-        {
-            shootStyle = PlayerPrefs.GetFloat("ShootStyle", 0.0f);
-        }
-        if (!PlayerPrefs.HasKey("ShootStyle"))
-        {
-            shootStyle = 1.0f;
-        }
-
-        // Change life icons (stocks) from selected color
-        if (gameObject.layer == 30)
-        {
-            gameController.player1Color = playerRenderer.material.color;
-            for (int i = 0; i < 5; i++)
-            {
-                gameController.player1Stocks[i].color = new Color(newPlayer1Color.r, newPlayer1Color.g, newPlayer1Color.b);
-            }
-        }
-        if (gameObject.layer == 31)
-        {
-            gameController.player2Color = playerRenderer.material.color;
-            for (int i = 0; i < 5; i++)
-            {
-                gameController.player2Stocks[i].color = new Color(newPlayer2Color.r, newPlayer2Color.g, newPlayer2Color.b);
-            }
-        }
+    void Update()
+    {
+        UpdatePowerUps();
     }
 
     void OnCollisionEnter(Collision collision)
@@ -89,120 +47,67 @@ public class PlayerController : MonoBehaviour
         // Multiply other players force by impact (so other players get knocked off the map easier)
         if (collision.gameObject.tag == "Players")
         {
-            if (gameObject.layer == 30)
-            {
-                Rigidbody playerCol = player2.GetComponent<Rigidbody>();
-                playerCol.velocity = playerCol.velocity * multiplier;
-            }
-            if (gameObject.layer == 31)
-            {
-                Rigidbody playerCol = player1.GetComponent<Rigidbody>();
-                playerCol.velocity = playerCol.velocity * multiplier;
-            }
+            opponent.rb.velocity *= multiplier;
         }
     }
 
     void OnTriggerEnter(Collider collision)
     {
-        // Check for powerup
-        if (collision.gameObject.tag == "PowerUp" && !touchingPowerUp)
+        // One power-up at a time per player
+        if (collision.gameObject.tag != "PowerUp" || Time.time < powerUpUntil) return;
+
+        collision.enabled = false;
+        ParticleSystem particle = Instantiate(gameController.powerUpDisappear, collision.transform.position, Quaternion.identity);
+        Destroy(collision.gameObject, 0.5f);
+        Destroy(particle.gameObject, 1.0f);
+
+        switch (Random.Range(0, 3))
         {
-            touchingPowerUp = true;
-            Instantiate(gameController.powerUpDisappear, new Vector3(collision.gameObject.transform.position.x, collision.gameObject.transform.position.y, collision.gameObject.transform.position.z), Quaternion.identity);
-            waitTime = 0.5f;
-            StartCoroutine(PowerUpParticleTimer());
-            randomPowerUp = (int) Random.Range(0, 3);
-            if (randomPowerUp == 0)
-            {  
+            case 0:
                 // Players size increases
-                transform.localScale = new Vector3(1.0f, 1.0f, 1.0f);
-                rb.mass = 1.0f;
-                if (gameObject.layer == 30)
-                {
-                    playerController1.force = 20.0f;
-                }
-                if (gameObject.layer == 31)
-                {
-                    playerController2.force = 20.0f;
-                }
-                waitTime = 3.0f;
-                StartCoroutine(PowerUpTimer());
-            }
-            if (randomPowerUp == 1)
-            {
+                powerUpUntil = bigUntil = Time.time + 3.0f;
+                break;
+            case 1:
                 // Other player gets immobilized
-                if (gameObject.layer == 30)
-                {
-                    playerController2.force = 0.05f;
-                    playerController2.slownessParticle.SetActive(true);
-                }
-                if (gameObject.layer == 31)
-                {
-                    playerController1.force = 0.05f;
-                    playerController1.slownessParticle.SetActive(true);
-                }
-                waitTime = 4.0f;
-                StartCoroutine(PowerUpTimer());
-            }
-            if (randomPowerUp == 2)
-            {
+                powerUpUntil = opponent.slowUntil = Time.time + 4.0f;
+                break;
+            case 2:
                 // Player gets turned into cube
-                meshFilter.sharedMesh = gameController.Cube.sharedMesh;
-                boxCollider.enabled = true;
-                waitTime = 10.0f;
-                StartCoroutine(PowerUpTimer());
-            }
+                powerUpUntil = cubeUntil = Time.time + 10.0f;
+                break;
         }
     }
 
-    IEnumerator PowerUpTimer() 
+    void UpdatePowerUps()
     {
-        // Changes revert back to normal after timer
-        yield return new WaitForSeconds(waitTime);
-        transform.localScale = new Vector3(0.75f, 0.75f, 0.75f);
-        rb.mass = 0.05f;
-        rb.constraints = RigidbodyConstraints.None;
-        playerController1.force = playerController2.force = 0.75f;
-        playerController1.slownessParticle.SetActive(false);
-        playerController2.slownessParticle.SetActive(false);
-        meshFilter.sharedMesh = gameController.Sphere.sharedMesh;
-        boxCollider.enabled = false;
-        touchingPowerUp = false;
-    }
-    
-    IEnumerator PowerUpParticleTimer()
-    {
-        // Powerup and particle disappear after touching
-        yield return new WaitForSeconds(waitTime);
-        Destroy(GameObject.FindGameObjectWithTag("PowerUp"));
-        yield return new WaitForSeconds(waitTime);
-        Destroy(GameObject.FindGameObjectWithTag("PowerUpParticle"));
-    }
-    
-    public void BeginShoot()
-    {
-        // Code gets called from either TouchInput or MultiplayerInput
-        if (!gameController.pausing)
+        bool big = Time.time < bigUntil;
+        bool cube = Time.time < cubeUntil;
+
+        float mass = big ? 1.0f : normalMass;
+        if (rb.mass != mass)
         {
-            startSwipe = Camera.main.ScreenToViewportPoint(Input.mousePosition);
+            rb.mass = mass;
+            transform.localScale = Vector3.one * (big ? 1.0f : normalSize);
+        }
+        force = Slow ? 0.05f : big ? 20.0f : normalForce;
+
+        if (slownessParticle.activeSelf != Slow) slownessParticle.SetActive(Slow);
+        if (boxCollider.enabled != cube)
+        {
+            boxCollider.enabled = cube;
+            meshFilter.sharedMesh = (cube ? gameController.Cube : gameController.Sphere).sharedMesh;
         }
     }
 
-    public void EndShoot()
+    // A swipe over the whole height of the screen is 1
+    public void Shoot(Vector2 swipe)
     {
-        if (!gameController.pausing)
-        {
-            endSwipe = Camera.main.ScreenToViewportPoint(Input.mousePosition);
-            Swipe();
-        }
+        rb.AddForce(new Vector3(swipe.x, 0.0f, swipe.y) * force, ForceMode.Impulse);
     }
-    
-    void Swipe()
+
+    public void Respawn()
     {
-        // Add force to player using begin and end point
-        Vector3 swipe = endSwipe - startSwipe;
-        swipe.z = swipe.y;
-        swipe.y = 0.0f;
-        rb.AddForce(swipe * (force * shootStyle), ForceMode.Impulse);
+        rb.position = transform.position = new Vector3(0.0f, 2.0f, startZ);
+        rb.velocity = rb.angularVelocity = Vector3.zero;
     }
 }

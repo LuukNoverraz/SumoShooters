@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>%UNITY_WEB_NAME%</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #181818; touch-action: none; }
+      body { display: flex; justify-content: center; }
+      /* A tall screen in the middle, or the whole screen on a phone */
+      #unityContainer { width: min(100vw, 75vh); height: 100vh; }
+    </style>
+    <script src="%UNITY_WEBGL_LOADER_URL%"></script>
+    <script>
+      var unityInstance = UnityLoader.instantiate("unityContainer", "%UNITY_WEBGL_BUILD_URL%", {
+        // Phones are welcome too, so no warning
+        compatibilityCheck: function (instance, onsuccess) { onsuccess(); }
+      });
+    </script>
+  </head>
+  <body>
+    <div id="unityContainer"></div>
+  </body>
+</html>

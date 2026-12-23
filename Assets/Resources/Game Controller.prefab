@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 6780282133579511315}
   - component: {fileID: 6780282133579511312}
-  - component: {fileID: 4405474104670439135}
   m_Layer: 0
   m_Name: Game Controller
   m_TagString: GameController
@@ -44,16 +43,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54fe7b83af69e1f43920ecce036c73e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentPlayState: 0
   pausePlayImage: {fileID: 0}
   pauseSprite: {fileID: 21300000, guid: fcd192c8f338db44f94e754e4ab252bd, type: 3}
   playSprite: {fileID: 21300000, guid: 97d5fa9b31fe1ab47a94a4bcdcaec965, type: 3}
   pausing: 0
+  finished: 0
   maps:
   - {fileID: 4503172160404798441, guid: fc8a692bdccb08b47ab42a01934d4b9d, type: 3}
   - {fileID: 4133877302815142805, guid: 91d3a580f3370bf43b2616e99a303663, type: 3}
   - {fileID: 2932781180245090251, guid: 0905eec2100914d4cbee8a797e987641, type: 3}
   - {fileID: 5685904483809968309, guid: 20b14c4a3a2fb124790f82cb0f8cdaa5, type: 3}
+  - {fileID: 3720868282272650677, guid: 5e9e9585c57ba6549a110574fe230638, type: 3}
+  - {fileID: 68617497419718316, guid: 115522c1943cabc438cec9e18a5f688a, type: 3}
+  - {fileID: 4731576177494731026, guid: 4e86c7d6d470e0f43a5fbcdf749b513a, type: 3}
   player1Stocks:
   - {fileID: 0}
   - {fileID: 0}
@@ -66,8 +68,6 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  powerUpPrefab: {fileID: 4331763020256552407, guid: 7de4fa490a41b4c4fbce7fc95c21a11b,
-    type: 3}
   player1Win: {fileID: 0}
   player2Win: {fileID: 0}
   restartText:
@@ -77,10 +77,8 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   maxScore: 5
-  player1DeathCount: 0
-  player2DeathCount: 0
-  player1Color: {r: 0, g: 0, b: 0, a: 0}
-  player2Color: {r: 0, g: 0, b: 0, a: 0}
+  powerUpPrefab: {fileID: 4331763020256552407, guid: 7de4fa490a41b4c4fbce7fc95c21a11b,
+    type: 3}
   powerUpDisappear: {fileID: 3372688420898922966, guid: c524a8c03835ec64ab1f4d2c901c12b9,
     type: 3}
   powerUpSpawnLocations:
@@ -90,26 +88,3 @@ MonoBehaviour:
   - {x: 0, y: 0.5, z: -2}
   Sphere: {fileID: 9090893241970392042, guid: 8450d74b9a06d6b439cce68e6ec49e36, type: 3}
   Cube: {fileID: 7307363337413571520, guid: 168b2a9890142d848b70e284b3b3fcbd, type: 3}
-  currentSumocoins: 0
---- !u!114 &4405474104670439135
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6780282133579511313}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa584fbee541324448dd18d8409c7a41, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  ObservedComponentsFoldoutOpen: 1
-  Group: 0
-  prefixField: -1
-  Synchronization: 0
-  OwnershipTransfer: 0
-  ObservedComponents:
-  - {fileID: 0}
-  viewIdField: 0
-  InstantiationId: 0
-  isRuntimeInstantiated: 0

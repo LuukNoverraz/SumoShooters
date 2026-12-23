@@ -1,94 +1,83 @@
-﻿using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine;
 using UnityEngine.SceneManagement;
-
-#pragma warning disable 649
+using UnityEngine.UI;
 
 public class MenuController : MonoBehaviour
 {
-    public GameController gameController;
-    [SerializeField] private RectTransform mainMenu;
-    [SerializeField] private RectTransform onlineMenu;
-    [SerializeField] private RectTransform settingsMenu;
-    [SerializeField] private RectTransform customization;
-    [SerializeField] private GameObject players;
-    [SerializeField] private RectTransform[] colors;
-    [SerializeField] private RectTransform[] colorLocks;
-    [SerializeField] private RectTransform[] colorList;
-    [SerializeField] private RectTransform sumoCoins;
-    [SerializeField] private Text sumoText;
-    [SerializeField] private RectTransform customizationBackButton;
-    [SerializeField] private RectTransform madeByText;
-    [SerializeField] private RectTransform background;
-    private Vector3 offScreen = new Vector3(0, 9999, 0);
-    
+    public GameObject mainMenu;
+    public GameObject stageMenu;
+    public GameObject settingsMenu;
+    public GameObject customization;
+    public GameObject players;
+    public Renderer[] playerRenderers;
+    public StoreController[] colorButtons;
+    public Graphic[] pushGraphics;
+    public Graphic[] dragGraphics;
+
     void Start()
     {
-        // Set sizes correctly for all information on the main menu
-        customization.sizeDelta = background.sizeDelta = new Vector2(Screen.width, Screen.height);
-        players.transform.position = offScreen;
-        sumoText.text = gameController.currentSumocoins.ToString();
-        onlineMenu.localPosition = settingsMenu.localPosition = customization.localPosition = offScreen;
-    }
-    
-    private void mainMenuOffScreen()
-    {
-        mainMenu.localPosition = offScreen;
+        MainMenu();
+        ShowColors();
+        ShowShootStyle();
     }
 
-    private void mainMenuOnScreen()
+    void Update()
     {
-        mainMenu.localPosition = Vector3.zero;
+        if (Input.GetKeyDown(KeyCode.Escape)) MainMenu();
     }
+
+    void Open(GameObject menu)
+    {
+        foreach (GameObject item in new[] { mainMenu, stageMenu, settingsMenu, customization }) item.SetActive(item == menu);
+        players.SetActive(menu == customization);
+    }
+
+    public void MainMenu() { Open(mainMenu); }
+    public void SettingsButton() { Open(settingsMenu); }
+    public void CustomizationButton() { Open(customization); }
 
     public void LocalPlayButton()
     {
+        Match.computer = false;
+        Open(stageMenu);
+    }
+
+    public void ComputerPlayButton()
+    {
+        Match.computer = true;
+        Open(stageMenu);
+    }
+
+    // -1 is a random stage
+    public void PlayStage(int stage)
+    {
+        Match.stage = stage;
         SceneManager.LoadScene("LocalMultiplayer");
     }
-    
-    private void OnlinePlayButton()
+
+    public void ShowColors()
     {
-        mainMenuOffScreen();
-        onlineMenu.localPosition = Vector3.zero;
+        for (int i = 0; i < 2; i++) playerRenderers[i].material.color = Match.GetColor(i + 1);
+        foreach (StoreController button in colorButtons) button.ShowChosen();
     }
 
-    public void OnlineBack()
+    public void ShootStylePush()
     {
-        mainMenuOnScreen();
-        onlineMenu.localPosition = offScreen;
+        Match.ShootStyle = 1.0f;
+        ShowShootStyle();
     }
 
-    private void CustomizationButton()
+    public void ShootStyleDrag()
     {
-        // Display and set all sizes correctly for customization components
-        mainMenuOffScreen();
-        customization.localPosition = Vector3.zero;
-        players.transform.position = Vector3.zero;
-        colors[0].localPosition = colorLocks[0].localPosition = new Vector3(0, (-Screen.height / 2) + (Screen.height / 10), 0);
-        colors[0].sizeDelta = colorLocks[0].sizeDelta = new Vector2(Screen.width, 232.5f);
-        colors[1].localPosition = colorLocks[1].localPosition = new Vector3(0, (Screen.height / 2) - (Screen.height / 10), 0);
-        colors[1].sizeDelta = colorLocks[1].sizeDelta = new Vector2(Screen.width, 232.5f);
-        colorList[0].sizeDelta = colorList[1].sizeDelta = new Vector2(Screen.width + 200, 232.5f);
-        // sumoCoins.localPosition = new Vector2(((-Screen.width / 2) + 80), 0);
-        // customizationBackButton.localPosition = new Vector2(((Screen.width / 2) - 120), 0);
+        Match.ShootStyle = -1.0f;
+        ShowShootStyle();
     }
 
-    private void CustomizationBack()
+    // The chosen style is bright, the other one is faded
+    void ShowShootStyle()
     {
-        mainMenuOnScreen();
-        customization.localPosition = offScreen;
-        players.transform.position = offScreen;
-    }
-
-    private void SettingsButton()
-    {  
-        mainMenuOffScreen();
-        settingsMenu.localPosition = Vector3.zero;
-    }
-
-    private void SettingsBack()
-    {  
-        mainMenuOnScreen();
-        settingsMenu.localPosition = offScreen;
+        bool push = Match.ShootStyle > 0;
+        foreach (Graphic item in pushGraphics) item.color = new Color(1, 1, 1, push ? 1f : 0.35f);
+        foreach (Graphic item in dragGraphics) item.color = new Color(1, 1, 1, push ? 0.35f : 1f);
     }
 }

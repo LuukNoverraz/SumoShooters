@@ -1,182 +1,117 @@
-﻿using UnityEngine;
-using UnityEngine.UI;
+using System.Collections;
+using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
-public enum PlayState
-{
-    PLAY,
-    PAUSE,
-    EXIT
-}
 public class GameController : MonoBehaviour
 {
-    public PlayState currentPlayState;
     public Image pausePlayImage;
     public Sprite pauseSprite;
     public Sprite playSprite;
-    public bool pausing = false;
-    private bool exiting = false;
+    [HideInInspector] public bool pausing = false;
+    [HideInInspector] public bool finished = false;
+
     public GameObject[] maps;
     public Image[] player1Stocks;
     public Image[] player2Stocks;
-    public GameObject powerUpPrefab;
-    private Color white = new Color(1.0f, 1.0f, 1.0f, 1.0f);
-    private Color black = new Color(0.0f, 0.0f, 0.0f, 1.0f);
+    private int[] livesLost = new int[2];
+
     [SerializeField] private Text player1Win;
     [SerializeField] private Text player2Win;
     [SerializeField] private Text[] restartText;
     public Image[] winBackground;
     public int maxScore;
-    [HideInInspector] public int player1DeathCount = 0;
-    [HideInInspector] public int player2DeathCount = 0;
-    bool spawning = false;
-    public Color player1Color;
-    public Color player2Color;
+    private float finishedAt;
+
+    public GameObject powerUpPrefab;
     public ParticleSystem powerUpDisappear;
     public Vector3[] powerUpSpawnLocations;
     public MeshFilter Sphere;
     public MeshFilter Cube;
-    public int currentSumocoins;
 
     void Start()
     {
-        // Set Sumocoins from playerprefs and choose random map
-        if (!PlayerPrefs.HasKey("Sumocoins"))
-        {
-            PlayerPrefs.SetInt("Sumocoins", 0);
-        }
-        if (PlayerPrefs.HasKey("Sumocoins"))
-        {
-            currentSumocoins = PlayerPrefs.GetInt("Sumocoins", 0);
-        }
-        Instantiate(maps[(int) Random.Range(0, 4)]);
-    }
-
-    private void Awake()
-    {
-         //Set screen size for Standalone
-        #if UNITY_STANDALONE
-            Screen.SetResolution(564, 960, false);
-            Screen.fullScreen = false;
-        #endif
+        Time.timeScale = 1;
+        int stage = Match.stage >= 0 && Match.stage < maps.Length ? Match.stage : Random.Range(0, maps.Length);
+        Instantiate(maps[stage]);
+        StartCoroutine(SpawnPowerUps());
     }
 
     void Update()
     {
-        // Check for player pausing with escape key
-        if (Input.GetKeyDown(KeyCode.Escape))
-        {
-            ChangePlayState();
-        }
-        // Check for player deaths using player death count that gets incremented in life lost functions
-        // Show UI elements and set Sumocoins +1
-        if (player1DeathCount >= maxScore)
-        {
-            player1Win.text = player2Win.text = "PLAYER 2 WINS";
-            player1Win.color = player2Win.color = restartText[0].color = restartText[1].color = white;
-            winBackground[0].color = winBackground[1].color = black;
-            PlayerPrefs.SetInt("Sumocoins", (currentSumocoins + 1));
-            Time.timeScale = 0;
-            if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.R))
-            {
-                Time.timeScale = 1;
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            }
-        }
-        
-        if (player2DeathCount >= maxScore)
-        {
-            player1Win.text = player2Win.text = "PLAYER 1 WINS";
-            player1Win.color = player2Win.color = restartText[0].color = restartText[1].color = white;
-            winBackground[0].color = winBackground[1].color = black;
-            PlayerPrefs.SetInt("Sumocoins", (currentSumocoins + 1));
-            Time.timeScale = 0;
-            if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.R))
-            {
-                Time.timeScale = 1;
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            }
-        }
-
-        // Spawns powerup within 6 to 12 seconds if powerup is not currently on the field
-        if (!spawning)
-        {
-            Invoke("PowerUpSpawn", Random.Range(6, 12));
-            spawning = true;
-        }
+        if (Input.GetKeyDown(KeyCode.Escape)) ChangePlayState();
+        if (Input.GetKeyDown(KeyCode.R)) Restart();
     }
 
-    public void ShootStylePush()
+    public void SetStockColor(int player, Color color)
     {
-        PlayerPrefs.SetFloat("ShootStyle", 1.0f);
+        foreach (Image stock in player == 1 ? player1Stocks : player2Stocks) stock.color = color;
     }
 
-    public void ShootStyleDrag()
+    public void LifeLost(int player)
     {
-        PlayerPrefs.SetFloat("ShootStyle", -1.0f);
+        if (finished) return;
+
+        Image[] stocks = player == 1 ? player1Stocks : player2Stocks;
+        stocks[livesLost[player - 1]].enabled = false;
+        livesLost[player - 1]++;
+
+        if (livesLost[player - 1] >= maxScore) Finish(player == 1 ? 2 : 1);
     }
 
-    public void ExitButton() => exiting = true;
+    void Finish(int winner)
+    {
+        finished = true;
+        finishedAt = Time.unscaledTime;
+        Time.timeScale = 0;
+        Match.Sumocoins++;
+
+        string text = "PLAYER " + winner + " WINS";
+        if (Match.computer) text = winner == 1 ? "YOU WIN" : "COMPUTER WINS";
+        player1Win.text = player2Win.text = text;
+
+        // The upside down text at the top is for the player across the table
+        player1Win.color = restartText[0].color = Color.white;
+        winBackground[0].color = Color.black;
+        if (!Match.computer)
+        {
+            player2Win.color = restartText[1].color = Color.white;
+            winBackground[1].color = Color.black;
+        }
+    }
+
+    public void Restart()
+    {
+        // A short wait, so the last swipe of the match doesn't skip the result
+        if (!finished || Time.unscaledTime < finishedAt + 0.8f) return;
+        Time.timeScale = 1;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
 
     public void ChangePlayState()
     {
-        if (exiting)
-        {
-            currentPlayState = PlayState.EXIT;
-            exiting = false;
-        }
-        else if (currentPlayState == PlayState.PAUSE)
-        {
-            currentPlayState = PlayState.PLAY;
-        }
-        else
-        {
-            currentPlayState = PlayState.PAUSE;
-        }
-        switch(currentPlayState)
-        {
-            case PlayState.EXIT:
-                Time.timeScale = 1;
-                SceneManager.LoadScene("TitleScreen");
-                break;
-            case PlayState.PAUSE:
-                pausePlayImage.sprite = playSprite;
-                pausing = true;
-                Time.timeScale = 0;
-                break;
-            case PlayState.PLAY:
-                pausePlayImage.sprite = pauseSprite;
-                pausing = false;
-                Time.timeScale = 1;
-                break;
-        }
+        if (finished) return;
+        pausing = !pausing;
+        pausePlayImage.sprite = pausing ? playSprite : pauseSprite;
+        Time.timeScale = pausing ? 0 : 1;
     }
 
-    public void LifeLostPlayer1()
+    public void ExitButton()
     {
-        if (player1DeathCount < maxScore)
-        {
-            Debug.Log(player1DeathCount);
-            Destroy(player1Stocks[player1DeathCount]);
-            player1DeathCount++;
-        }
+        Time.timeScale = 1;
+        SceneManager.LoadScene("TitleScreen");
     }
 
-    public void LifeLostPlayer2()
+    IEnumerator SpawnPowerUps()
     {
-        if (player2DeathCount < maxScore)
+        while (true)
         {
-            Destroy(player2Stocks[player2DeathCount]);
-            player2DeathCount++;
-        }
-    }
-
-    void PowerUpSpawn()
-    {
-        if (GameObject.FindGameObjectWithTag("PowerUp") == null) 
-        {
-            Instantiate(powerUpPrefab, powerUpSpawnLocations[(int) Random.Range(0, 3)], transform.rotation);
-            spawning = false;
+            // A new power-up every 6 to 12 seconds, if there is none on the field
+            yield return new WaitForSeconds(Random.Range(6f, 12f));
+            if (GameObject.FindGameObjectWithTag("PowerUp") == null)
+            {
+                Instantiate(powerUpPrefab, powerUpSpawnLocations[Random.Range(0, powerUpSpawnLocations.Length)], Quaternion.identity);
+            }
         }
     }
 }

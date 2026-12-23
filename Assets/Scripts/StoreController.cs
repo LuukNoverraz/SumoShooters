@@ -1,65 +1,26 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 
+// One color button on the customization screen
 public class StoreController : MonoBehaviour
 {
+    public int player = 1;
     public Color color;
-    public Renderer targetPlayerRenderer;
     public Image image;
-    public Sprite locked;
-    public Sprite unlocked;
+    public Sprite empty;
     public Sprite checkmark;
+    public MenuController menu;
 
-    public void OnPointerDown()
+    public void Choose()
     {
-        foreach(GameObject item in GameObject.FindGameObjectsWithTag("Bought"))
-        {
-            if (item.GetComponent<Image>().sprite == checkmark)
-            {
-                
-                item.GetComponent<Image>().sprite = unlocked;
-            }
-        }
-        foreach(GameObject item in GameObject.FindGameObjectsWithTag("Buyable"))
-        {
-            if (item.GetComponent<Image>().sprite == checkmark)
-            {
-                
-                item.GetComponent<Image>().sprite = locked;
-            }
-        }
-        if (tag == "Buyable" && PlayerPrefs.HasKey("Sumocoins") && PlayerPrefs.GetInt("Sumocoins", 0) > 1)
-        {
-            PlayerPrefs.SetInt("Sumocoins", PlayerPrefs.GetInt("Sumocoins", 0) - 1);
-        }
-        targetPlayerRenderer.material.color = color;
-        image.sprite = checkmark;
-        PlayerPrefs.SetFloat("ChosenColorR", color.r);
-        PlayerPrefs.SetFloat("ChosenColorG", color.g);
-        PlayerPrefs.SetFloat("ChosenColorB", color.b);
+        Match.SetColor(player, color);
+        menu.ShowColors();
     }
-    public void OnPointerDown2()
+
+    public void ShowChosen()
     {
-        foreach(GameObject item in GameObject.FindGameObjectsWithTag("Bought2"))
-        {
-            if (item.GetComponent<Image>().sprite == checkmark)
-            {
-                
-                item.GetComponent<Image>().sprite = unlocked;
-            }
-        }
-        foreach(GameObject item in GameObject.FindGameObjectsWithTag("Buyable2"))
-        {
-            if (item.GetComponent<Image>().sprite == checkmark)
-            {
-                
-                item.GetComponent<Image>().sprite = locked;
-            }
-        }
-        targetPlayerRenderer.material.color = color;
-        image.sprite = checkmark;
-        PlayerPrefs.SetFloat("ChosenColorR2", color.r);
-        PlayerPrefs.SetFloat("ChosenColorG2", color.g);
-        PlayerPrefs.SetFloat("ChosenColorB2", color.b);
+        Color chosen = Match.GetColor(player);
+        float difference = Mathf.Abs(chosen.r - color.r) + Mathf.Abs(chosen.g - color.g) + Mathf.Abs(chosen.b - color.b);
+        image.sprite = difference < 0.02f ? checkmark : empty;
     }
 }
